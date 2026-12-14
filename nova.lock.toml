@@ -9,8 +9,8 @@ name = "compress"
 source = "git"
 git = "https://github.com/nv-lang/nova-compress"
 pin = "version:>=0.2.0, <0.3.0"
-version = "0.2.2"
-commit = "42b06fcecae12b16c1ff9150623aac69470d6bd0"
+version = "0.2.3"
+commit = "88eb50c3d993e3a507a3de3e4ea0ea7a036e3add"
 
 [[package]]
 name = "tls"
