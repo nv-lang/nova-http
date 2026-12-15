@@ -118,6 +118,24 @@ jobs:
 
       # Resolution goes through the lock and the manifests, with no override in
       # sight — the combination a user actually gets.
+      - name: Resolve the decode worker from the package lock
+        id: worker
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import re, tomllib
+          with open("pkg/nova.lock.toml", "rb") as lock:
+              [dep] = [p for p in tomllib.load(lock)["package"] if p["name"] == "compress"]
+          if not re.fullmatch("[0-9a-f]{40}", dep["commit"]):
+              raise ValueError("Expected an exact compress commit")
+          print("sha=" + dep["commit"])
+          PY
+
+      - uses: actions/checkout@v4
+        with:
+          repository: nv-lang/nova-compress
+          ref: ${{ steps.worker.outputs.sha }}
+          path: compress
+
       - name: nova test src
         working-directory: pkg
         env:
@@ -126,4 +144,7 @@ jobs:
           NOVA_STD_PATH: ${{ github.workspace }}/nova/std/src
         run: |
           test ! -f nova.override.toml || { echo "::error::nova.override.toml reached CI — it must stay gitignored"; exit 1; }
+          export COMPRESS_WORKER_EXE="$RUNNER_TEMP/decode-worker"
+          (cd ../compress && "${GITHUB_WORKSPACE}/nova/nova-cli/target/release/nova" build src/worker/main.nv --toolchain clang -o "$COMPRESS_WORKER_EXE")
+          test -x "$COMPRESS_WORKER_EXE"
           "${GITHUB_WORKSPACE}/nova/nova-cli/target/release/nova" test src
