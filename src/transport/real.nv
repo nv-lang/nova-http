@@ -22,7 +22,7 @@ fn send_bounded(host str, port int, secure bool, request []u8, config HttpConfig
         None => Monotonic.now() + config.total_timeout
     }
     mut response Result[[]u8, HttpError] = Err(HttpError.new(ErrorKind.Canceled))
-    ro status = with Fail[TimeoutError] = |_e| 0 {
+    ro status = with Fail[TimeoutError] = |_e| interrupt 0 {
         ro result = supervised(cancel: config.cancel) {
             supervised(deadline: end) {
                 response = send_once(host, port, secure, request, config)
