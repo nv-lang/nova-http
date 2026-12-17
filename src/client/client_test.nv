@@ -8,7 +8,7 @@
 
 module http.client
 
-import http.{Http}
+import http.{Http, Response}
 
 // [M-http-props-mut-chain-stmt-value-copy-loss] цепочка до фикса — chaining
 // `b.default_header(..).user_agent(..)` in ONE statement on a `value`-type
@@ -26,9 +26,9 @@ test "HttpClientBuilder: mutating chain applies BOTH settings on one instance" {
         b.default_header("X-Trace", "abc")
         b.user_agent("nova-test/1.0")
         ro client = b.into_client()!!
-        ro r1 = client.get("http://x.example/echo-header").send()!!
+        consume r1 Response = client.get("http://x.example/echo-header").send()!!
         assert(r1.into_text()!! == "abc")
-        ro r2 = client.get("http://x.example/echo-ua").send()!!
+        consume r2 Response = client.get("http://x.example/echo-ua").send()!!
         assert(r2.into_text()!! == "nova-test/1.0")
     }
 }

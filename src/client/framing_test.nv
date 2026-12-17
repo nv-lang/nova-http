@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 module http.client
 
-import http.{Http, HttpError, HttpConfig, HeaderMap}
+import http.{Http, HttpError, HttpConfig, HeaderMap, Response}
 
 test "request framing: mismatched CL and CL plus TE rejected before transport" {
     ro client = HttpClient.new()
@@ -116,7 +116,7 @@ test "redirect: cross origin strips Authorization Cookie Proxy-Authorization and
     ro m = mock_http().on("GET", "/start", MockResponse.new(302).header("Location", "http://other.example/end"))
         .on("GET", "/end", MockResponse.echo_request_header("proxy-authorization"))
     with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
-        ro r = HttpClient.new().get("http://example.com/start").header("Proxy-Authorization", "secret").send()!!
+        consume r Response = HttpClient.new().get("http://example.com/start").header("Proxy-Authorization", "secret").send()!!
         assert(r.into_text()!! == "")
     }
 }

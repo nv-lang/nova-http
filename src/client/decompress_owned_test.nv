@@ -15,7 +15,7 @@
 
 module http.client
 
-import http.{Http}
+import http.{Http, Response}
 import compress.{gzip_encode, zlib_encode, CompressLevel, DecodeWorker}
 import std.os.{env as os_env}
 import std.fs.{read as fs_read}
@@ -73,7 +73,7 @@ test "owned decompress: gzip body decoded by the pinned worker process" {
     ro m = mock_http().on("GET", "/og",
         MockResponse.new(200).header("Content-Encoding", "gzip").body(gz_of(payload)))
     with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
-        ro resp = owned_client().get("http://x.example/og").send()!!
+        consume resp Response = owned_client().get("http://x.example/og").send()!!
         assert(match resp.header("content-encoding") { Some(_) => false, None => true })
         assert(resp.into_text()!! == payload)
     }
@@ -84,7 +84,7 @@ test "owned decompress: deflate (zlib) body decoded by the pinned worker process
     ro m = mock_http().on("GET", "/od",
         MockResponse.new(200).header("Content-Encoding", "deflate").body(zl_of(payload)))
     with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
-        ro resp = owned_client().get("http://x.example/od").send()!!
+        consume resp Response = owned_client().get("http://x.example/od").send()!!
         assert(resp.into_text()!! == payload)
     }
 }
@@ -109,7 +109,7 @@ test "owned decompress: brotli body decoded by the pinned worker process" {
     ro m = mock_http().on("GET", "/ob",
         MockResponse.new(200).header("Content-Encoding", "br").body(br_vec()))
     with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
-        ro resp = owned_client().get("http://x.example/ob").send()!!
+        consume resp Response = owned_client().get("http://x.example/ob").send()!!
         assert(resp.into_text()!! == "XXXXXXXXXXYYYYYYYYYY")
     }
 }
@@ -130,7 +130,7 @@ test "owned decompress: bomb past max_decompressed → Err(BodyTooLarge), no tru
         ro client = b.into_client()!!
         ro res = client.get("http://x.example/obomb").send()
         assert(match res {
-            Ok(resp) => { ro _ = resp.drain(); false }
+            Ok(consume resp) => { ro _ = resp.drain(); false }
             Err(e)   => match e.kind { BodyTooLarge => true, _ => false }
         })
     }
@@ -160,7 +160,7 @@ test "owned decompress: expired request deadline → Err(Timeout) before any spa
         ro client = b.into_client()!!
         ro res = client.get("http://x.example/oslow").send()
         assert(match res {
-            Ok(resp) => { ro _ = resp.drain(); false }
+            Ok(consume resp) => { ro _ = resp.drain(); false }
             Err(e)   => match e.kind { Timeout => true, _ => false }
         })
     }
@@ -180,7 +180,7 @@ test "owned decompress: pre-cancelled request → Err(Canceled) before any decod
         ro client = b.into_client()!!
         ro res = client.get("http://x.example/ocan").send()
         assert(match res {
-            Ok(resp) => { ro _ = resp.drain(); false }
+            Ok(consume resp) => { ro _ = resp.drain(); false }
             Err(e)   => match e.kind { Canceled => true, _ => false }
         })
     }

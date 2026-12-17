@@ -21,7 +21,7 @@ test "real_http: https делает реальное TLS-рукопожатие;
     with Net = mock_net() {
         with Http = real_http() {
             match HttpClient.new().get("https://secure.example/x").send() {
-                Ok(r)  => { assert(match r.drain() { Ok(_) => true, Err(_) => false }); assert(false) }
+                Ok(consume r)  => { assert(match r.drain() { Ok(_) => true, Err(_) => false }); assert(false) }
                 Err(e) => assert(match e.kind { Tls => true, _ => false })
             }
         }

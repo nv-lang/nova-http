@@ -38,14 +38,14 @@ middleware, авторизацию и WebSocket-слой из этого пак�
 ## Использование
 
 ```nova
-import http.{Http}
+import http.{Http, Response}
 import http.client.{HttpClient}
 import http.transport.{real_http}
 import std.net.{real_net}
 
 fn main() {
     with Net = real_net(), Http = real_http() {
-        ro resp = HttpClient.new().get("http://example.com/").send()!!
+        consume resp Response = HttpClient.new().get("http://example.com/").send()!!
         println("status: ${resp.status().code()}")
         resp.drain()!!
     }
@@ -222,7 +222,7 @@ Nova-логикой клиента (редиректы, срез авториз�
 test "client: GET round-trip via mock" {
     ro m = mock_http().on("GET", "/hello", MockResponse.new(200).text("world"))
     with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
-        ro resp = HttpClient.new().get("http://api.example.com/hello").send()!!
+        consume resp Response = HttpClient.new().get("http://api.example.com/hello").send()!!
         assert(resp.status().code() == 200)
         assert(resp.into_text()!! == "world")
     }
