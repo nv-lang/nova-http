@@ -97,7 +97,9 @@ export fn Body mut @limit(max_bytes int) -> @ { @limit = max_bytes }
 #stable(since = "0.1")
 export fn Body consume @into_bytes() -> Result[[]u8, HttpError] {
     ro lim = @limit
-    match @repr {
+    ro repr = @repr
+    consume @
+    match repr {
         InMemory(b) => guard_limit(b, lim)
         Stream(mut r) => guard_limit(drain_reader(r), lim)
     }
@@ -120,7 +122,9 @@ export fn Body consume @into_text() -> Result[str, HttpError] {
 /// Дочитать остаток и release БЕЗ материализации (conn reusable → пул, Ф.2). Разряжает.
 #stable(since = "0.1")
 export fn Body consume @drain() -> Result[(), HttpError] {
-    match @repr {
+    ro repr = @repr
+    consume @
+    match repr {
         InMemory(_) => Ok(())
         Stream(mut r) => {
             ro _ = drain_reader(r)
@@ -132,7 +136,9 @@ export fn Body consume @drain() -> Result[(), HttpError] {
 /// Взять потоковый ридер напрямую (ручной pull). Разряжает Body, отдаёт reader.
 #stable(since = "0.1")
 export fn Body consume @into_reader() -> BodyReader {
-    match @repr {
+    ro repr = @repr
+    consume @
+    match repr {
         InMemory(b) => single_chunk(b).into_body_reader()
         Stream(r)   => r
     }
