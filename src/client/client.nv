@@ -586,7 +586,7 @@ fn finalize_deadlined(ver Version, st StatusCode, mut headers HeaderMap, body []
             }
             // Deadline bridge: the compress worker watchdog runs on its own OS
             // monotonic ms clock — hand it the REMAINING budget, never mix clocks.
-            ro remaining_ms = deadline.minus(Monotonic.now()).millis()
+            ro remaining_ms = deadline.minus(Monotonic.now()).millis() as int
             match finalize_owned(ver, st, headers, body, max_decompressed, remaining_ms, w) {
                 Err(e) => Err(e)
                 Ok(consume response) => {
