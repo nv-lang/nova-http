@@ -29,7 +29,7 @@ module http
 /// **MUST-CONSUME** (D133) — разряжается ТОЛЬКО потребляющим методом. Линейный
 /// (`consume`, НЕ `consume value`): value-копия оставила бы consume-поле владельца
 /// (Request/Response) неразряженным.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Body consume { priv repr BodyRepr, priv limit int }
 
 // Внутреннее представление тела.
@@ -40,13 +40,13 @@ type BodyRepr enum
 /// Источник потокового тела: yield-ит `[]u8`-чанки до EOF по PULL-контракту
 /// (D359: чанки берутся ТОЛЬКО по `@next_chunk` → backpressure). Ф.1 — чистый
 /// in-memory-декодер (Q19); transport-backed (consume, holds socket) — Ф.2.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type BodyReader value { priv chunks [][]u8, priv pos int }
 
 // ── Конструкторы (Request-side) ──────────────────────────────────────────────
 
 /// Пустое тело.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Body.empty() -> Body => { repr: InMemory([]u8.new()), limit: -1 }
 
 /// Тело из байт (InMemory; replayable).
@@ -60,14 +60,14 @@ export fn Body.empty() -> Body => { repr: InMemory([]u8.new()), limit: -1 }
 export fn []u8 consume @into_body() -> Body => { repr: InMemory(@), limit: -1 }
 
 /// Тело из строки (UTF-8-байты; копия — честный to_, str immutable).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_body() -> Body =>
     // `repr: InMemory([]u8)` needs an OWNED buffer; `.clone()` materialises the
     // owned copy (D410: view+.clone() ≡ retired `to_bytes()` twin).
     { repr: InMemory(@bytes().clone()), limit: -1 }
 
 /// Тело из потокового ридера (Ф.1: in-memory; Ф.2 reader станет `consume`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn BodyReader consume @into_body() -> Body => { repr: Stream(@), limit: -1 }
 
 /// In-memory ридер над списком чанков (для тестов/прокси; pure Nova).
@@ -88,13 +88,13 @@ export fn Vec[T] consume @into_body_reader() -> BodyReader => { chunks: @, pos: 
 /// (D84/D117-амендмент: поля = одноимённые методы-свойства; аудит владельца
 /// 2026-07-25 — прежний `consume @with_limit` был обходной формой: wither
 /// не нужен, лимит правится на месте, линейность Body не задета).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Body mut @limit(max_bytes int) -> @ { @limit = max_bytes }
 
 // ── Потребляющие методы (Response-side; разряжают must-consume) ───────────────
 
 /// Дочитать всё → `[]u8` (с max-guard). Разряжает тело.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Body consume @into_bytes() -> Result[[]u8, HttpError] {
     ro lim = @limit
     ro repr = @repr
@@ -107,7 +107,7 @@ export fn Body consume @into_bytes() -> Result[[]u8, HttpError] {
 
 /// Дочитать всё + декодировать как **UTF-8** (строго; charset-aware latin1-fallback
 /// = Ф.2 Response-контекст, `[M-178-body-text-charset]`). Невалидный UTF-8 → `Protocol`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Body consume @into_text() -> Result[str, HttpError] {
     ro bytes = @into_bytes()?
     // std-дверь []u8 @to_str() (D410 «на источнике») — локальный utf8-валидатор
@@ -120,7 +120,7 @@ export fn Body consume @into_text() -> Result[str, HttpError] {
 }
 
 /// Дочитать остаток и release БЕЗ материализации (conn reusable → пул, Ф.2). Разряжает.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Body consume @drain() -> Result[(), HttpError] {
     ro repr = @repr
     consume @
@@ -134,7 +134,7 @@ export fn Body consume @drain() -> Result[(), HttpError] {
 }
 
 /// Взять потоковый ридер напрямую (ручной pull). Разряжает Body, отдаёт reader.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Body consume @into_reader() -> BodyReader {
     ro repr = @repr
     consume @
@@ -152,11 +152,11 @@ export fn Body consume @into_reader() -> BodyReader {
 /// упирается в codegen-ordering-баг eq для `Option[Option[[]u8]]` (forward-decl
 /// пропущен) → Ф.1 использует `@at_eof()` + `Result[[]u8]`; Option-EOF-форму несёт
 /// Ф.2-ридер. `[M-178-bodyreader-option-eof-eq-ordering]`
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn BodyReader @at_eof() -> bool => @pos >= @chunks.len()
 
 /// Следующий чанк (пустой `[]u8` если `@at_eof()`). Ф.1 — in-memory pull; Ф.2 park.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn BodyReader mut @next_chunk() -> Result[[]u8, HttpError] {
     if @pos >= @chunks.len() {
         return Ok([]u8.new())
@@ -170,7 +170,7 @@ export fn BodyReader mut @next_chunk() -> Result[[]u8, HttpError] {
 }
 
 /// Явный release ридера (Ф.1 no-op; Ф.2 закроет транспорт).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn BodyReader @close() -> Result[(), HttpError] => Ok(())
 
 // ── Внутренние хелперы ───────────────────────────────────────────────────────

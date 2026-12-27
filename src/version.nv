@@ -12,11 +12,11 @@
 module http
 
 /// HTTP-версия. OPEN — при разборе крыть wildcard-arm (forward-compat h3).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Version enum Http10 | Http11 | Http2
 
 /// Версия на проводе (request-/status-line).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Version @str() -> str {
     match @ {
         Http10 => "HTTP/1.0"
@@ -27,7 +27,7 @@ export fn Version @str() -> str {
 
 /// Поддерживает ли keep-alive по умолчанию. HTTP/1.0 — только при явном
 /// `Connection: keep-alive`; HTTP/1.1 и HTTP/2 — да по умолчанию.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Version @supports_keepalive() -> bool {
     match @ {
         Http10 => false

@@ -16,11 +16,11 @@
 module http
 
 /// Cookie из запроса (`Cookie: name=value`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Cookie value { ro name str, ro value str }
 
 /// Разобрать заголовок `Cookie: k=v; k2=v2` → список пар (RFC 6265 §5.4).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Cookie.parse_header(s str) -> Result[[]Cookie, HttpError] {
     mut out = []Cookie.new()
     for pair in s.split(";") {
@@ -41,15 +41,15 @@ export fn Cookie.parse_header(s str) -> Result[[]Cookie, HttpError] {
 }
 
 /// Сериализовать в `name=value` (для заголовка `Cookie`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Cookie @to_header_pair() -> str => "${@name}=${@value}"
 
 /// SameSite-политика (RFC 6265bis §5.4.7).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type SameSite enum Strict | Lax | Cross  // Cross = wire-value "None" (Option.None-collision avoided)
 
 /// Set-Cookie из ответа (полные атрибуты, RFC 6265bis §4.1).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type SetCookie value {
     ro name      str
     ro value     str
@@ -63,7 +63,7 @@ export type SetCookie value {
 
 /// Разобрать заголовок `Set-Cookie`. Валидирует `__Host-`/`__Secure-`-префиксы и
 /// `SameSite=None ⇒ Secure` (send-инварианты enforce'ятся by construction).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_setcookie() -> Result[SetCookie, HttpError] {
     ro parts = @split(";").collect()
     ro head = match parts.get(0) { Some(h) => h.trim_ascii(), None => "" }
@@ -141,19 +141,19 @@ export fn str @to_setcookie() -> Result[SetCookie, HttpError] {
 
 /// Может ли cookie быть отправлена в данном контексте безопасности:
 /// `Secure`-cookie — только по `https` (RFC 6265bis §8.3). Send-инвариант.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn SetCookie @is_sendable(is_https bool) -> bool {
     if @secure && !is_https { return false }
     true
 }
 
 /// Персистентная (есть `max_age`) vs session-cookie.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn SetCookie @is_persistent() -> bool =>
     match @max_age { Some(_) => true, None => false }
 
 /// Сериализовать обратно в значение заголовка `Set-Cookie`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn SetCookie @serialize() -> str {
     consume buf = StringBuilder.new()
     buf.cap(64)
@@ -175,7 +175,7 @@ export fn SetCookie @serialize() -> str {
 }
 
 /// Проекция в request-`Cookie` (только name=value).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn SetCookie @to_cookie() -> Cookie => { @name, @value }
 
 fn none_cookie_str() -> Option[str] => None

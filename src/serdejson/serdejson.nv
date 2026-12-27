@@ -33,7 +33,7 @@ import std.encoding.serde.{Deserialize, DeError, JsonDeserializer}
 ///
 /// Decode failures (JSON syntax / missing field / type mismatch / non-UTF-8) become
 /// `HttpError{Protocol}` with the serde `DeError` detail as the error source.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn json_decode_body[T Deserialize](body []u8) -> Result[T, HttpError] {
     // Drive serde's `T.deserialize` static dispatch inline (mirrors serde's
     // `json_decode_bytes`), mapping every failure to `HttpError{Protocol}`.
@@ -63,7 +63,7 @@ export fn json_decode_body[T Deserialize](body []u8) -> Result[T, HttpError] {
 /// forwarding the bounded `[T Deserialize]` param into another generic fn with
 /// the same bound is not yet supported by the checker
 /// ([M-176-io-forward-bounded-generic]).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response consume @into_json_as[T Deserialize]() -> Result[T, HttpError] {
     ro body = @into_bytes()?
     match body.to_str() {

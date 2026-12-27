@@ -15,11 +15,11 @@ module http
 
 /// Валидированное имя заголовка (RFC 7230 tchar, ASCII-only). Хранит канон.
 /// lowercase-форму; сравнение case-insensitive.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type HeaderName value { priv lower str }
 
 /// Разобрать имя. Пустое / не-tchar / non-ASCII → `InvalidHeader`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_header_name() -> Result[HeaderName, HttpError] {
     if @byte_len() == 0 {
         return Err(HttpError.invalid_header("empty header name"))
@@ -33,11 +33,11 @@ export fn str @to_header_name() -> Result[HeaderName, HttpError] {
 }
 
 /// Канон. lowercase-имя.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderName @str() -> str => @lower
 
 /// Значение заголовка — байты (visible ASCII + obs-text); CR/LF/NUL запрещены.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type HeaderValue value { priv bytes []u8 }
 
 /// Из сырых байт. CR/LF/NUL → `InvalidHeader` (anti-injection).
@@ -52,7 +52,7 @@ export type HeaderValue value { priv bytes []u8 }
 /// ниже — первичное/чаще используемое имя (2 внутренних call-site vs 1 у
 /// байтовой формы); `[]u8`-форма несёт различимое имя.
 /// `[M-samename-extension-method-recv-type-collision]`
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn []u8 consume @into_header_value() -> Result[HeaderValue, HttpError] {
     for byte in @ {
         if is_forbidden_octet(byte) {
@@ -67,7 +67,7 @@ export fn []u8 consume @into_header_value() -> Result[HeaderValue, HttpError] {
 ///
 /// Имя `to_header_value` — первичная форма, см. маркер
 /// `[M-samename-extension-method-recv-type-collision]` на `[]u8 consume @into_header_value()` выше.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_header_value() -> Result[HeaderValue, HttpError] {
     mut buf = WriteBuffer.new()
     buf.cap(@byte_len())
@@ -85,13 +85,13 @@ export fn str @to_header_value() -> Result[HeaderValue, HttpError] {
 }
 
 /// Сырые байты значения.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderValue @bytes() -> []u8 => @bytes
 
 /// Декодировать в `str`. non-ASCII/obs-text → `InvalidHeader` (fallible; для
 /// произвольных октетов бери `@bytes()` выше — стейл-имя `@as_bytes`
 /// поправлено, метода с таким именем в пакете никогда не было).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderValue @to_str() -> Result[str, HttpError] {
     for byte in @bytes {
         if (byte as int) > 0x7F {
@@ -105,15 +105,15 @@ export fn HeaderValue @to_str() -> Result[str, HttpError] {
 type HeaderEntry value { ro name HeaderName, ro value HeaderValue }
 
 /// Упорядоченная мультимапа заголовков, case-insensitive по имени.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type HeaderMap value { priv entries []HeaderEntry }
 
 /// Пустая карта.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap.new() -> HeaderMap => { entries: []HeaderEntry.new() }
 
 /// ПЕРВОЕ значение (case-insensitive) или `None`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @get(name str) -> Option[HeaderValue] {
     ro key = name.to_ascii_lower()
     for e in @entries {
@@ -123,7 +123,7 @@ export fn HeaderMap @get(name str) -> Option[HeaderValue] {
 }
 
 /// ВСЕ значения имени, в порядке вставки.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @get_all(name str) -> []HeaderValue {
     ro key = name.to_ascii_lower()
     mut out = []HeaderValue.new()
@@ -134,7 +134,7 @@ export fn HeaderMap @get_all(name str) -> []HeaderValue {
 }
 
 /// Есть ли заголовок с этим именем.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @contains(name str) -> bool {
     ro key = name.to_ascii_lower()
     for e in @entries {
@@ -144,7 +144,7 @@ export fn HeaderMap @contains(name str) -> bool {
 }
 
 /// ЗАМЕНИТЬ все прежние значения имени одним новым (set-семантика, D358 §13.1).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap mut @insert(name str, value str) -> Result[(), HttpError] {
     ro hn = name.to_header_name()?
     ro hv = value.to_header_value()?
@@ -154,7 +154,7 @@ export fn HeaderMap mut @insert(name str, value str) -> Result[(), HttpError] {
 }
 
 /// ДОБАВИТЬ ещё одно значение (multi-value append, D358 §13.1).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap mut @append(name str, value str) -> Result[(), HttpError] {
     ro hn = name.to_header_name()?
     ro hv = value.to_header_value()?
@@ -164,7 +164,7 @@ export fn HeaderMap mut @append(name str, value str) -> Result[(), HttpError] {
 
 /// ДОБАВИТЬ значение из СЫРЫХ байт (multi-value append; byte-correct для
 /// obs-text/latin1 при разборе ответа — Ф.2). CR/LF/NUL / не-tchar → reject.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap mut @append_bytes(name str, value []u8) -> Result[(), HttpError] {
     ro hn = name.to_header_name()?
     ro hv = value.into_header_value()?
@@ -173,7 +173,7 @@ export fn HeaderMap mut @append_bytes(name str, value []u8) -> Result[(), HttpEr
 }
 
 /// Удалить все значения имени; вернуть удалённые.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap mut @remove(name str) -> []HeaderValue {
     ro removed = @get_all(name)
     ro key = name.to_ascii_lower()
@@ -182,11 +182,11 @@ export fn HeaderMap mut @remove(name str) -> []HeaderValue {
 }
 
 /// Число записей (мультизначные считаются по отдельности).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @len() -> int => @entries.len()
 
 /// Пары `(HeaderName, HeaderValue)` в порядке вставки.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @iter() -> [](HeaderName, HeaderValue) {
     mut out [](HeaderName, HeaderValue) = []
     for e in @entries {
@@ -206,7 +206,7 @@ fn without_name(entries []HeaderEntry, key str) -> []HeaderEntry {
 // ── Типизированные хелперы общих заголовков ──────────────────────────────────
 
 /// `Host`-значение (h1-обязателен).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @host() -> Option[str] {
     match @get("host") {
         Some(hv) => match hv.to_str() { Ok(s) => Some(s), Err(_) => None }
@@ -215,7 +215,7 @@ export fn HeaderMap @host() -> Option[str] {
 }
 
 /// `Transfer-Encoding`-токены, нормализованные lowercase (`["chunked"]`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @transfer_encoding() -> []str {
     mut out = []str.new()
     for hv in @get_all("transfer-encoding") {
@@ -230,7 +230,7 @@ export fn HeaderMap @transfer_encoding() -> []str {
 
 /// Разобрать `Content-Length`. Дублирующиеся-конфликтные значения ИЛИ
 /// одновременный `Transfer-Encoding` → `Protocol` (request-smuggling defense).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @content_length() -> Result[Option[int], HttpError] {
     ro cls = @get_all("content-length")
     if @contains("transfer-encoding") && cls.len() > 0 {
@@ -261,7 +261,7 @@ export fn HeaderMap @content_length() -> Result[Option[int], HttpError] {
 }
 
 /// Разобрать `Content-Type` в `ContentType`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap @content_type() -> Option[ContentType] {
     match @get("content-type") {
         Some(hv) => match hv.to_str() {
@@ -273,7 +273,7 @@ export fn HeaderMap @content_type() -> Option[ContentType] {
 }
 
 /// Установить `Content-Type` (заменяет прежний).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn HeaderMap mut @set_content_type(ct ContentType) -> () {
     ro _ = @insert("content-type", ct.to_header())
     ()

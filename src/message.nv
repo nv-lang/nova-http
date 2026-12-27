@@ -21,7 +21,7 @@
 module http
 
 /// HTTP-запрос: метод + URL + версия + заголовки + must-consume тело.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Request consume {
     ro method   Method
     ro url      Url
@@ -31,50 +31,50 @@ export type Request consume {
 }
 
 /// Построить запрос с in-memory телом (HTTP/1.1). `body_bytes` — сырьё тела.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request.new(method Method, url Url, headers HeaderMap, consume body_bytes []u8) -> Request =>
     { method, url, version: Version.Http11, headers, body: body_bytes.into_body() }
 
 /// Построить запрос без тела (GET/HEAD).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request.empty(method Method, url Url, headers HeaderMap) -> Request =>
     { method, url, version: Version.Http11, headers, body: Body.empty() }
 
 /// Построить запрос с потоковым телом (Ф.1: in-memory reader).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request.streaming(method Method, url Url, headers HeaderMap, reader BodyReader) -> Request =>
     { method, url, version: Version.Http11, headers, body: reader.into_body() }
 
 /// Метод (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request @method() -> Method => @method
 
 /// URL (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request @url() -> Url => @url
 
 /// Версия (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request @version() -> Version => @version
 
 /// Заголовки (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request @headers() -> HeaderMap => @headers
 
 /// Разрядить тело → байты (потребляет Request).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request consume @into_body_bytes() -> Result[[]u8, HttpError] { ro result = @body.into_bytes(); consume @; result }
 
 /// Дочитать и отбросить тело (потребляет Request).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request consume @drain() -> Result[(), HttpError] { ro result = @body.drain(); consume @; result }
 
 /// Взять потоковый ридер тела (потребляет Request).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Request consume @into_reader() -> BodyReader { ro result = @body.into_reader(); consume @; result }
 
 /// HTTP-ответ: версия + статус + заголовки + must-consume тело.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Response consume {
     ro version  Version
     ro status   StatusCode
@@ -83,54 +83,54 @@ export type Response consume {
 }
 
 /// Построить ответ с in-memory телом (HTTP/1.1). `body_bytes` — сырьё тела.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response.new(status StatusCode, headers HeaderMap, consume body_bytes []u8) -> Response =>
     { version: Version.Http11, status, headers, body: body_bytes.into_body() }
 
 /// Построить ответ с явной версией + in-memory телом (Ф.2 client parse-result).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response.new(version Version, status StatusCode, headers HeaderMap, consume body_bytes []u8) -> Response =>
     { version, status, headers, body: body_bytes.into_body() }
 
 /// Построить ответ без тела (204/304).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response.empty(status StatusCode, headers HeaderMap) -> Response =>
     { version: Version.Http11, status, headers, body: Body.empty() }
 
 /// Построить ответ с потоковым телом (Ф.1: in-memory reader; Ф.2: transport).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response.streaming(status StatusCode, headers HeaderMap, reader BodyReader) -> Response =>
     { version: Version.Http11, status, headers, body: reader.into_body() }
 
 /// Статус (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response @status() -> StatusCode => @status
 
 /// Версия (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response @version() -> Version => @version
 
 /// Заголовки (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response @headers() -> HeaderMap => @headers
 
 /// 2xx? (borrow).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response @is_success() -> bool => @status.is_success()
 
 /// Разрядить тело → байты (с max-guard; потребляет Response). Единственный способ
 /// достать тело — must-consume.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response consume @into_bytes() -> Result[[]u8, HttpError] { ro result = @body.into_bytes(); consume @; result }
 
 /// Разрядить тело → UTF-8 строка (потребляет Response).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response consume @into_text() -> Result[str, HttpError] { ro result = @body.into_text(); consume @; result }
 
 /// Дочитать и отбросить тело → conn в пул (потребляет Response).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response consume @drain() -> Result[(), HttpError] { ro result = @body.drain(); consume @; result }
 
 /// Взять потоковый ридер тела (потребляет Response; ручной pull).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response consume @into_reader() -> BodyReader { ro result = @body.into_reader(); consume @; result }

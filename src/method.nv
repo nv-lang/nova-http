@@ -11,7 +11,7 @@
 module http
 
 /// HTTP-метод (RFC 7231 §4). `@is_idempotent` — load-bearing для retry-policy.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Method enum
     | Get | Head | Post | Put | Delete | Connect | Options | Trace | Patch
     | Other(str)                            // валидированный tchar-токен (uppercase-конвенция)
@@ -26,7 +26,7 @@ export type Method enum
 /// assert("GET".to_method()!! == Method.Get)
 /// assert("PROPFIND".to_method()!! == Method.Other("PROPFIND"))
 /// ```
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_method() -> Result[Method, HttpError] {
     if @byte_len() == 0 {
         return Err(HttpError.protocol_error("empty method token"))
@@ -51,7 +51,7 @@ export fn str @to_method() -> Result[Method, HttpError] {
 }
 
 /// Токен метода на проводе. `Other` → as-is.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Method @str() -> str {
     match @ {
         Get     => "GET"
@@ -68,7 +68,7 @@ export fn Method @str() -> str {
 }
 
 /// Safe-метод (RFC 7231 §4.2.1): GET/HEAD/OPTIONS/TRACE — без side-effects.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Method @is_safe() -> bool {
     match @ {
         Get | Head | Options | Trace => true
@@ -78,7 +78,7 @@ export fn Method @is_safe() -> bool {
 
 /// Идемпотентный метод (RFC 7231 §4.2.2): safe + PUT/DELETE. Load-bearing для
 /// auto-retry (только идемпотентные реплеятся, Q16).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Method @is_idempotent() -> bool {
     match @ {
         Put | Delete => true
@@ -87,7 +87,7 @@ export fn Method @is_idempotent() -> bool {
 }
 
 /// По умолчанию несёт тело запроса (POST/PUT/PATCH). GET/HEAD/DELETE — нет.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Method @allows_body() -> bool {
     match @ {
         Post | Put | Patch => true

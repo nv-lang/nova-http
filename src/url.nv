@@ -31,7 +31,7 @@ module http
 /// assert(u.host == Some("example.com"))
 /// assert(u.port == Some(8443))
 /// ```
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Url value {
     ro scheme    str
     ro user      Option[str]
@@ -44,7 +44,7 @@ export type Url value {
 }
 
 /// Детальная ошибка разбора URL (source-chain внутри `HttpError`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type ParseUrlError enum
     | EmptyInput
     | MissingScheme
@@ -56,7 +56,7 @@ export type ParseUrlError enum
     | UnterminatedIpv6                        // '[' без ']'
 
 /// Человекочитаемое описание (для `HttpError.to_str` source-chain).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn ParseUrlError @to_str() -> str {
     match @ {
         EmptyInput                     => "empty input"
@@ -80,7 +80,7 @@ export fn ParseUrlError @to_str() -> str {
 /// Plan 174.1 (2026-07-08, канон владельца): конверсия — метод НА ИСТОЧНИКЕ
 /// (`s.to_url()`, зеркально `s.to_int()`/`s.to_complex()`); статик
 /// `Url.parse(s)` РЕТРАКТИРОВАН (одно имя = одна дверь, §22).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_url() -> Result[Url, HttpError] {
     match parse_url_inner(@) {
         Ok(u)  => Ok(u)
@@ -370,7 +370,7 @@ fn is_dotted_quad(s str) -> bool {
 /// Origin-тройка `(scheme, host, port)` — для cross-origin auth-strip и pool-key
 /// (Ф.2). Каноничная форма: scheme и host в lowercase, порт — эффективный
 /// (заданный или дефолт scheme: http=80, https=443, ws=80, wss=443).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Url @origin() -> (str, str, int) {
     ro host = match @host { Some(h) => h.to_ascii_lower(), None => "" }
     ro port = match @port { Some(p) => p, None => default_port(@scheme) }
@@ -391,7 +391,7 @@ fn default_port(scheme str) -> int {
 /// SSRF-guard hook: `true` для host, указывающего в private/loopback/link-local/
 /// metadata диапазон (только для IP-литералов + "localhost"; reg-name резолвится
 /// через DNS в Ф.2 `ssrf_guard`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Url @is_private_target() -> bool {
     match @host {
         None    => false
@@ -439,7 +439,7 @@ fn is_private_ipv6(h str) -> bool {
 // ──────────────────────────────────────────────────────────────────────────
 
 /// Сериализовать обратно в строку. Round-trip с `Url.parse` (IPv6 re-брекетится).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Url @to_str() -> str {
     consume buf = StringBuilder.new()
     buf.cap(64)
@@ -501,7 +501,7 @@ export fn Url @to_str() -> str {
 /// ```nova
 /// assert(Url.encode_query("a b&c") == "a+b%26c")
 /// ```
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Url.encode_query(s str) -> str {
     consume buf = StringBuilder.new()
     buf.cap(s.byte_len() * 3)
@@ -527,7 +527,7 @@ export fn Url.encode_query(s str) -> str {
 ///
 /// GATE: финальная UTF-8-валидация — self-contained (`str.try_from`/canonical
 /// `str.from_bytes` не существует; ← 176 Ф.0.5) `[M-178-url-decode-canonical-from-bytes]`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Url.decode_query(s str) -> Result[str, HttpError] {
     match decode_query_inner(s) {
         Ok(t)  => Ok(t)

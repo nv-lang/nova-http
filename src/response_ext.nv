@@ -14,7 +14,7 @@
 module http
 
 /// First value of `name` as a string (case-insensitive), or `None`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response @header(name str) -> Option[str] {
     match @headers.get(name) {
         Some(hv) => match hv.to_str() { Ok(s) => Some(s), Err(_) => None }
@@ -24,7 +24,7 @@ export fn Response @header(name str) -> Option[str] {
 
 /// Parsed `Content-Length`, or `None` (also `None` on conflict — see full parse
 /// via `@headers().content_length()`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response @content_length() -> Option[int] {
     match @headers.content_length() {
         Ok(o)  => o
@@ -33,7 +33,7 @@ export fn Response @content_length() -> Option[int] {
 }
 
 /// Parsed `Set-Cookie` response headers (RFC 6265bis).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response @cookies() -> []SetCookie {
     mut out = []SetCookie.new()
     for hv in @headers.get_all("set-cookie") {
@@ -54,7 +54,7 @@ export fn Response @cookies() -> []SetCookie {
 /// Response is rebuilt on the success path. On the error path the error-body is
 /// drained (must-consume preserved); the "keep error body" variant is a followup.
 /// [M-178-error-for-status-drops-body]
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Response consume @error_for_status() -> Result[Response, HttpError] {
     ro ver = @version
     ro st  = @status

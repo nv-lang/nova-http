@@ -43,7 +43,7 @@ export fn HttpConfig @check_timeouts() -> Result[(), HttpError] {
 
 /// Byte-native single-hop HTTP/1 exchange; payload is never an unchecked str.
 /// Custom handlers must preserve errors and deliver a complete framed response.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Http effect {
     send(host str, port int, secure bool, request []u8, config HttpConfig) -> Result[[]u8, HttpError]
 }

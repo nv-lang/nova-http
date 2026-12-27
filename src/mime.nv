@@ -7,11 +7,11 @@
 module http
 
 /// MIME-тип `type/subtype` (RFC 6838), нормализован lowercase.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type Mime value { priv mtype str, priv msub str }
 
 /// Разобрать `type/subtype`. Отсутствие `/` / пустые части → `Protocol`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_mime() -> Result[Mime, HttpError] {
     match @split_once("/") {
         Some((t, sub)) => {
@@ -27,46 +27,46 @@ export fn str @to_mime() -> Result[Mime, HttpError] {
 }
 
 /// Полная essence-строка `type/subtype`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime @essence() -> str => "${@mtype}/${@msub}"
 
 /// Тип-часть (`text`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime @mtype() -> str => @mtype
 
 /// Subtype-часть (`html`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime @subtype() -> str => @msub
 
 /// `text/plain`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime.text_plain() -> Mime => { mtype: "text", msub: "plain" }
 
 /// `application/json`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime.application_json() -> Mime => { mtype: "application", msub: "json" }
 
 /// `application/octet-stream`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime.application_octet() -> Mime => { mtype: "application", msub: "octet-stream" }
 
 /// `text/html`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime.text_html() -> Mime => { mtype: "text", msub: "html" }
 
 /// `application/x-www-form-urlencoded`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn Mime.form_urlencoded() -> Mime => { mtype: "application", msub: "x-www-form-urlencoded" }
 
 /// Один параметр `key=value`.
 type Param value { ro key str, ro value str }
 
 /// `Content-Type` — Mime + параметры (charset/boundary).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export type ContentType value { ro mime Mime, priv params []Param }
 
 /// Разобрать `type/subtype; k=v; k2=v2`.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn str @to_content_type() -> Result[ContentType, HttpError] {
     ro parts = @split(";").collect()
     if parts.len() == 0 {
@@ -112,11 +112,11 @@ fn unquote(s str) -> str {
 }
 
 /// `charset`-параметр (для decode тела).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn ContentType @charset() -> Option[str] => @param("charset")
 
 /// `boundary`-параметр (для multipart).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn ContentType @boundary() -> Option[str] => @param("boundary")
 
 fn ContentType @param(name str) -> Option[str] {
@@ -127,7 +127,7 @@ fn ContentType @param(name str) -> Option[str] {
 }
 
 /// Сериализовать в header-значение (`type/subtype; k=v`).
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn ContentType @to_header() -> str {
     consume buf = StringBuilder.new()
     buf.cap(32)
@@ -142,5 +142,5 @@ export fn ContentType @to_header() -> str {
 }
 
 /// Построить из Mime без параметров.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn ContentType.new(mime Mime) -> ContentType => { mime, params: []Param.new() }

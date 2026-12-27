@@ -8,7 +8,7 @@ import http.client.{ResponseFramer}
 
 /// Native single-hop HTTP/HTTPS transport. The same byte framer as the client
 /// stops reads at completion (not EOF), validates framing, and bounds storage.
-#stable(since = "0.1")
+#stable(since: "0.1")
 export fn real_http() -> Effect[Http] => effect Http {
     send(host, port, secure, request, config) -> Result[[]u8, HttpError] {
         send_bounded(host, port, secure, request, config)
