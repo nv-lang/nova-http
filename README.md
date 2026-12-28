@@ -133,11 +133,9 @@ unchanged) — migrated out of `std` 2026-07-13 (Plan 203).
 
 ## Building standalone
 
-Requires the Nova toolchain (`nova` CLI + clang). `[dependencies]` declares
-the release form (`tls = { git = "https://github.com/nv-lang/nova-tls",
-version = "0.2" }`, and `compress` at `"0.1"`) — `nova.lock.toml` pins the resolved
-tag+commit, fetched into the shared `~/.nova/git` cache on first build
-(network required once).
+See [Upgrading to 0.5.0](docs/upgrading-0.5.0.md) for the planned toolchain
+and dependency requirements. The manifest and lockfile describe the current
+dependency graph.
 
 For local development against a sibling checkout of
 [`nova-tls`](https://github.com/nv-lang/nova-tls) and/or
