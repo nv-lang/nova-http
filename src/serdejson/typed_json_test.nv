@@ -5,7 +5,7 @@
 
 module http.serdejson
 
-import std.os.{real_proc}
+import std.os.{Proc, real_proc}
 
 import ../client.{HttpClient, mock_http, MockResponse}
 import http.{Http, Response}

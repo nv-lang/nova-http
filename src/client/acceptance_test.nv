@@ -2,7 +2,7 @@
 // Public-API acceptance: identical fixture also run against exact 5505f31.
 module http.client
 
-import std.os.{real_proc}
+import std.os.{Proc, real_proc}
 import http.{Http}
 
 fn acceptance_reject(wire str) -> bool {

@@ -5,7 +5,7 @@
 // compile error (fixes the Go resp.Body leak at compile time).
 module neg.response_not_consumed
 
-import std.os.{real_proc}
+import std.os.{Proc, real_proc}
 
 import ../client.{HttpClient, mock_http, MockResponse}
 import http.{Http, HttpError}

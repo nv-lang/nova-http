@@ -16,7 +16,7 @@
 
 module http.client
 
-import std.os.{real_proc}
+import std.os.{Proc, real_proc}
 
 import http.{Http, Response}
 import compress.{gzip_encode, zlib_encode, CompressLevel}

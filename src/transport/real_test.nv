@@ -14,7 +14,7 @@
 
 module http.transport
 
-import std.os.{real_proc}
+import std.os.{Proc, real_proc}
 
 import http.{Http}
 import ../client.{HttpClient}

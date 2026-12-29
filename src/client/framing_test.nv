@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 module http.client
 
-import std.os.{real_proc}
+import std.os.{Proc, real_proc}
 
 import http.{Http, HttpError, HttpConfig, HeaderMap, Response}
 

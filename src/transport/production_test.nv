@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 module http.transport
 
-import std.os.{real_proc}
+import std.os.{Proc, real_proc}
 import std.io.{real_io}
 
 import std.net.{TcpListener, SocketAddr, real_net}
