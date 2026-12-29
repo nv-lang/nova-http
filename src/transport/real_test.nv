@@ -16,6 +16,7 @@ module http.transport
 
 import std.os.{real_proc}
 
+import http.{Http}
 import ../client.{HttpClient}
 import std.net.{mock_net}
 

@@ -6,7 +6,7 @@ import std.io.{real_io}
 
 import std.net.{TcpListener, SocketAddr, real_net}
 import std.time.duration
-import http.{HttpConfig, HttpError}
+import http.{Http, HttpConfig, HttpError}
 import http.client.{HttpClient}
 
 fn stalled_write(cancel bool) Net Io Time -> bool {

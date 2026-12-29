@@ -7,7 +7,7 @@ import std.io.{real_io}
 import std.net.{TcpListener, SocketAddr, real_net}
 import std.time.duration
 import tls.{TlsStream, ClientConfig, ServerConfig, VerificationMode}
-import http.{HttpConfig, HttpError}
+import http.{Http, HttpConfig, HttpError}
 import http.client.{HttpClient}
 import compress.{gzip_encode, CompressLevel}
 
