@@ -133,7 +133,9 @@ unchanged) — migrated out of `std` 2026-07-13 (Plan 203).
 
 ## Building standalone
 
-See [Upgrading to 0.5.0](docs/upgrading-0.5.0.md) for the planned toolchain
+Version 0.5.1 imports standard library effects explicitly in the tests. The package API is unchanged.
+
+See [Upgrading to 0.5.0](docs/upgrading-0.5.0.md) for the toolchain
 and dependency requirements. The manifest and lockfile describe the current
 dependency graph.
 
