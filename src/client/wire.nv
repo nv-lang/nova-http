@@ -49,7 +49,7 @@ fn serialize_request(method str, target str, host_header str, headers HeaderMap,
         buf.write_str("\r\n")
     }
 
-    for (n, v) in headers {
+    for (n, v) in headers.iter() {
         buf.write_str(n.str())
         buf.write_str(": ")
         buf.write_bytes(v.bytes())
@@ -120,7 +120,7 @@ fn serialize_response(status StatusCode, headers HeaderMap, body []u8) -> []u8 {
     buf.write_str(status.reason())
     buf.write_str("\r\n")
 
-    for (n, v) in headers {
+    for (n, v) in headers.iter() {
         buf.write_str(n.str())
         buf.write_str(": ")
         buf.write_bytes(v.bytes())
