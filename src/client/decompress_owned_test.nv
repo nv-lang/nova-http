@@ -15,7 +15,7 @@
 
 module http.client
 
-import std.os.{real_proc, real_os}
+import std.os.{Os, real_proc, real_os}
 import std.fs.{real_fs}
 
 import http.{Http, Response}
