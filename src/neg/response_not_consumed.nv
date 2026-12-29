@@ -5,12 +5,14 @@
 // compile error (fixes the Go resp.Body leak at compile time).
 module neg.response_not_consumed
 
+import std.os.{real_proc}
+
 import ../client.{HttpClient, mock_http, MockResponse}
 import http.{Http, HttpError}
 
 test "response from send() never consumed → compile error" {
     ro m = mock_http().on("GET", "/x", MockResponse.new(200).text("y"))
-    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
+    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } }, Time = effect Time {}, Proc = real_proc() {
         consume resp = HttpClient.new().get("http://h.example/x").send()!!
         // resp is NEVER discharged (no bytes()/text()/drain()) → D133-not-consumed
     }

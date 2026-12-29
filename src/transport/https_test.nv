@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 module http.transport
 
+import std.os.{real_proc}
+import std.io.{real_io}
+
 import std.net.{TcpListener, SocketAddr, real_net}
 import std.time.duration
 import tls.{TlsStream, ClientConfig, ServerConfig, VerificationMode}
@@ -35,7 +38,7 @@ fn https_reject_certificate(wrong_host bool) Net Time -> bool {
         config.total_timeout = 3.to_seconds()
         // Trust the wrong-name leaf so only hostname validation can reject it.
         if wrong_host { config.tls = Some(ClientConfig.new("localhost").verification(VerificationMode.CustomRoots(cert))) }
-        with Http = real_http() {
+        with Http = real_http(), Proc = real_proc() {
             mut builder = HttpClient.builder()
             builder.config(config)
             ro client = builder.into_client()!!
@@ -49,11 +52,11 @@ fn https_reject_certificate(wrong_host bool) Net Time -> bool {
 }
 
 test "HTTPS native: untrusted certificate retains TLS source" {
-    with Net = real_net() { assert(https_reject_certificate(false)) }
+    with Net = real_net(), Time = effect Time {} { assert(https_reject_certificate(false)) }
 }
 
 test "HTTPS native: trusted certificate with wrong hostname rejected" {
-    with Net = real_net() { assert(https_reject_certificate(true)) }
+    with Net = real_net(), Time = effect Time {} { assert(https_reject_certificate(true)) }
 }
 
 fn https_probe(mode int, cancel bool) Net Io Time -> bool {
@@ -96,7 +99,7 @@ fn https_probe(mode int, cancel bool) Net Io Time -> bool {
         config.cancel = tok
         config.total_timeout = if mode == 0 || cancel { 4.to_seconds() } else { 500.to_millis() }
         config.tls = Some(ClientConfig.new("localhost").verification(VerificationMode.CustomRoots(https_cert())))
-        with Http = real_http() {
+        with Http = real_http(), Proc = real_proc() {
             mut builder = HttpClient.builder()
             builder.config(config)
             ro client = builder.into_client()!!
@@ -120,23 +123,23 @@ fn https_probe(mode int, cancel bool) Net Io Time -> bool {
 }
 
 test "HTTPS native: public ClientConfig custom roots chunked trailers keepalive 500" {
-    with Net = real_net() { assert(https_probe(0, false)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(https_probe(0, false)) }
 }
 
 test "HTTPS native: absolute deadline interrupts stalled encrypted read" {
-    with Net = real_net() { assert(https_probe(1, false)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(https_probe(1, false)) }
 }
 
 test "HTTPS native: cancellation interrupts stalled encrypted read" {
-    with Net = real_net() { assert(https_probe(1, true)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(https_probe(1, true)) }
 }
 
 test "HTTPS native: absolute deadline interrupts stalled encrypted write" {
-    with Net = real_net() { assert(https_probe(2, false)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(https_probe(2, false)) }
 }
 
 test "HTTPS native: cancellation interrupts stalled encrypted write" {
-    with Net = real_net() { assert(https_probe(2, true)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(https_probe(2, true)) }
 }
 
 fn https_response(wire []u8, config HttpConfig) Net Io Time -> Result[[]u8, HttpError] {
@@ -156,7 +159,7 @@ fn https_response(wire []u8, config HttpConfig) Net Io Time -> Result[[]u8, Http
             ro _done = rx.recv()
             peer.close()
         }
-        with Http = real_http() {
+        with Http = real_http(), Proc = real_proc() {
             mut builder = HttpClient.builder()
             builder.config(config)
             ro client = builder.into_client()!!
@@ -179,7 +182,7 @@ fn trusted_http_config() -> HttpConfig {
 }
 
 test "HTTPS native: exact encoded decoded and header boundaries" {
-    with Net = real_net() {
+    with Net = real_net(), Time = effect Time {}, Io = real_io() {
         ro head = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n"
         mut config = trusted_http_config()
         config.header_bytes = head.byte_len()
@@ -198,7 +201,7 @@ test "HTTPS native: exact encoded decoded and header boundaries" {
 }
 
 test "HTTPS native: informational binary body and malformed framing" {
-    with Net = real_net() {
+    with Net = real_net(), Time = effect Time {}, Io = real_io() {
         mut wire = "HTTP/1.1 103 Early Hints\r\n\r\nHTTP/1.1 404 Missing\r\nContent-Length: 2\r\n\r\n".bytes().clone()
         wire.push(0 as u8); wire.push(255 as u8)
         ro bytes = https_response(wire, trusted_http_config())!!
@@ -208,7 +211,7 @@ test "HTTPS native: informational binary body and malformed framing" {
 }
 
 test "HTTPS native: compressed encoded and decoded caps are independent" {
-    with Net = real_net() {
+    with Net = real_net(), Time = effect Time {}, Io = real_io() {
         ro compressed = gzip_encode("abc".bytes(), CompressLevel.default())!!
         mut wire = "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: ${compressed.len()}\r\n\r\n".bytes().clone()
         for b in compressed { wire.push(b) }
@@ -281,7 +284,7 @@ fn native_redirect(secure bool, delay bool) Net Time -> bool {
                 tcp.close()
             }
         }
-        with Http = real_http() {
+        with Http = real_http(), Proc = real_proc() {
             mut builder = HttpClient.builder()
             mut config = trusted_http_config()
             if delay { config.total_timeout = 500.to_millis() }
@@ -301,17 +304,17 @@ fn native_redirect(secure bool, delay bool) Net Time -> bool {
 }
 
 test "HTTP native: cross origin redirect credential isolation on wire" {
-    with Net = real_net() { assert(native_redirect(false, false)) }
+    with Net = real_net(), Time = effect Time {} { assert(native_redirect(false, false)) }
 }
 
 test "HTTPS native: cross origin redirect credential isolation on wire" {
-    with Net = real_net() { assert(native_redirect(true, false)) }
+    with Net = real_net(), Time = effect Time {} { assert(native_redirect(true, false)) }
 }
 
 test "HTTP native: delayed redirects share one absolute deadline" {
-    with Net = real_net() { assert(native_redirect(false, true)) }
+    with Net = real_net(), Time = effect Time {} { assert(native_redirect(false, true)) }
 }
 
 test "HTTPS native: delayed redirects share one absolute deadline" {
-    with Net = real_net() { assert(native_redirect(true, true)) }
+    with Net = real_net(), Time = effect Time {} { assert(native_redirect(true, true)) }
 }

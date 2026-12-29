@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 module http.transport
 
+import std.os.{real_proc}
+import std.io.{real_io}
+
 import std.net.{TcpListener, SocketAddr, real_net}
 import std.time.duration
 import http.{HttpConfig, HttpError}
@@ -32,7 +35,7 @@ fn stalled_write(cancel bool) Net Io Time -> bool {
         mut config = HttpConfig.new()
         config.cancel = tok
         config.total_timeout = if cancel { 4.to_seconds() } else { 200.to_millis() }
-        with Http = real_http() {
+        with Http = real_http(), Proc = real_proc() {
             mut builder = HttpClient.builder()
             builder.config(config)
             ro client = builder.into_client()!!
@@ -54,9 +57,9 @@ fn stalled_write(cancel bool) Net Io Time -> bool {
 }
 
 test "native: deadline interrupts stalled write" {
-    with Net = real_net() { assert(stalled_write(false)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(stalled_write(false)) }
 }
 
 test "native: cancellation interrupts stalled write" {
-    with Net = real_net() { assert(stalled_write(true)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(stalled_write(true)) }
 }

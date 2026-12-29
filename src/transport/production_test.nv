@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 module http.transport
 
+import std.os.{real_proc}
+import std.io.{real_io}
+
 import std.net.{TcpListener, SocketAddr, real_net}
 import std.time.duration
 import http.{Http, HttpError, HttpConfig}
@@ -28,7 +31,7 @@ fn loopback_response(wire []u8, config HttpConfig) Net Io Time -> Result[[]u8, H
             listener.close()
             transport_trace("HTTP framing peer and listener closed")
         }
-        with Http = real_http() {
+        with Http = real_http(), Proc = real_proc() {
             mut b = HttpClient.builder()
             b.config(config)
             ro client = b.into_client()!!
@@ -45,7 +48,7 @@ fn loopback_response(wire []u8, config HttpConfig) Net Io Time -> Result[[]u8, H
 }
 
 test "native: CL keepalive completion returns before peer EOF fragmented binary" {
-    with Net = real_net() {
+    with Net = real_net(), Time = effect Time {}, Io = real_io() {
         mut wire = "HTTP/1.1 500 Error\r\nContent-Length: 4\r\nConnection: keep-alive\r\n\r\n".bytes().clone()
         wire.push(0xE2 as u8); wire.push(0x82 as u8); wire.push(0xAC as u8); wire.push(0xFF as u8)
         ro body = loopback_response(wire, HttpConfig.new())!!
@@ -54,14 +57,14 @@ test "native: CL keepalive completion returns before peer EOF fragmented binary"
 }
 
 test "native: chunked trailers completion returns before peer EOF" {
-    with Net = real_net() {
+    with Net = real_net(), Time = effect Time {}, Io = real_io() {
         ro body = loopback_response("HTTP/1.1 404 Not Found\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\nX-Trace: yes\r\n\r\n".bytes(), HttpConfig.new())!!
         assert(body.to_str()!! == "abc")
     }
 }
 
 test "native: raw byte limit enforced on network without EOF" {
-    with Net = real_net() {
+    with Net = real_net(), Time = effect Time {}, Io = real_io() {
         mut config = HttpConfig.new()
         config.encoded_body_bytes = 3
         ro result = loopback_response("HTTP/1.1 200 OK\r\n\r\nabcd".bytes(), config)
@@ -100,7 +103,7 @@ fn stalled_read(cancel bool) Net Io Time -> bool {
         mut config = HttpConfig.new()
         config.cancel = tok
         config.total_timeout = if cancel { 4.to_seconds() } else { 100.to_millis() }
-        with Http = real_http() {
+        with Http = real_http(), Proc = real_proc() {
             mut b = HttpClient.builder()
             b.config(config)
             ro client = b.into_client()!!

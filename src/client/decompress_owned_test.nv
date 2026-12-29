@@ -15,6 +15,9 @@
 
 module http.client
 
+import std.os.{real_proc, real_os}
+import std.fs.{real_fs}
+
 import http.{Http, Response}
 import compress.{gzip_encode, zlib_encode, CompressLevel, DecodeWorker}
 import std.os.{env as os_env}
@@ -72,7 +75,7 @@ test "owned decompress: gzip body decoded by the pinned worker process" {
     ro payload = "owned-worker gzip payload — decoded in an isolated process!"
     ro m = mock_http().on("GET", "/og",
         MockResponse.new(200).header("Content-Encoding", "gzip").body(gz_of(payload)))
-    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
+    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } }, Time = effect Time {}, Proc = real_proc(), Os = real_os(), Fs = real_fs() {
         consume resp Response = owned_client().get("http://x.example/og").send()!!
         assert(match resp.header("content-encoding") { Some(_) => false, None => true })
         assert(resp.into_text()!! == payload)
@@ -83,7 +86,7 @@ test "owned decompress: deflate (zlib) body decoded by the pinned worker process
     ro payload = "owned-worker deflate payload body"
     ro m = mock_http().on("GET", "/od",
         MockResponse.new(200).header("Content-Encoding", "deflate").body(zl_of(payload)))
-    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
+    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } }, Time = effect Time {}, Proc = real_proc(), Os = real_os(), Fs = real_fs() {
         consume resp Response = owned_client().get("http://x.example/od").send()!!
         assert(resp.into_text()!! == payload)
     }
@@ -108,7 +111,7 @@ fn br_vec() -> []u8 {
 test "owned decompress: brotli body decoded by the pinned worker process" {
     ro m = mock_http().on("GET", "/ob",
         MockResponse.new(200).header("Content-Encoding", "br").body(br_vec()))
-    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
+    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } }, Time = effect Time {}, Proc = real_proc(), Os = real_os(), Fs = real_fs() {
         consume resp Response = owned_client().get("http://x.example/ob").send()!!
         assert(resp.into_text()!! == "XXXXXXXXXXYYYYYYYYYY")
     }
@@ -123,7 +126,7 @@ test "owned decompress: bomb past max_decompressed → Err(BodyTooLarge), no tru
     while i < 20000 { big.append("A"); i += 1 }
     ro m = mock_http().on("GET", "/obomb",
         MockResponse.new(200).header("Content-Encoding", "gzip").body(gz_of(big.into_str())))
-    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
+    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } }, Time = effect Time {}, Proc = real_proc(), Os = real_os(), Fs = real_fs() {
         mut b = HttpClient.builder()
         b.decode_worker(owned_worker())
         b.max_decompressed(256)
@@ -150,7 +153,7 @@ test "owned decompress: expired request deadline → Err(Timeout) before any spa
     while i < 4000000 { big.append("A"); i += 1 }
     ro m = mock_http().on("GET", "/oslow",
         MockResponse.new(200).header("Content-Encoding", "gzip").body(gz_of(big.into_str())))
-    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
+    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } }, Time = effect Time {}, Proc = real_proc(), Os = real_os(), Fs = real_fs() {
         mut cfg = HttpConfig.new()
         cfg.deadline = Some(Monotonic.now())
         mut b = HttpClient.builder()
@@ -171,7 +174,7 @@ test "owned decompress: expired request deadline → Err(Timeout) before any spa
 test "owned decompress: pre-cancelled request → Err(Canceled) before any decode" {
     ro m = mock_http().on("GET", "/ocan",
         MockResponse.new(200).header("Content-Encoding", "gzip").body(gz_of("never decoded")))
-    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } } {
+    with Http = effect Http { send(host, port, secure, request, config) -> Result[[]u8, HttpError] { m.reply(request) } }, Time = effect Time {}, Proc = real_proc(), Os = real_os(), Fs = real_fs() {
         mut cfg = HttpConfig.new()
         cfg.cancel.cancel()
         mut b = HttpClient.builder()
@@ -189,11 +192,13 @@ test "owned decompress: pre-cancelled request → Err(Canceled) before any decod
 // ── build-time валидация конфигурации owned-пути ──────────────────────────────
 
 test "owned decompress: non-positive decoded cap with a worker → build-time refusal" {
-    mut b = HttpClient.builder()
-    b.decode_worker(owned_worker())
-    b.max_decompressed(0)
-    match b.into_client() {
-        Ok(_)    => panic("owned decode: cap 0 must be refused at build time")
-        Err(e)   => assert(match e.kind { Protocol(_) => true, _ => false })
+    with Os = real_os(), Fs = real_fs() {
+        mut b = HttpClient.builder()
+        b.decode_worker(owned_worker())
+        b.max_decompressed(0)
+        match b.into_client() {
+            Ok(_)    => panic("owned decode: cap 0 must be refused at build time")
+            Err(e)   => assert(match e.kind { Protocol(_) => true, _ => false })
+        }
     }
 }

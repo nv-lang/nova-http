@@ -14,12 +14,14 @@
 
 module http.transport
 
+import std.os.{real_proc}
+
 import ../client.{HttpClient}
 import std.net.{mock_net}
 
 test "real_http: https делает реальное TLS-рукопожатие; non-TLS peer → Err(Tls)" {
     with Net = mock_net() {
-        with Http = real_http() {
+        with Http = real_http(), Time = effect Time {}, Proc = real_proc() {
             match HttpClient.new().get("https://secure.example/x").send() {
                 Ok(consume r)  => { assert(match r.drain() { Ok(_) => true, Err(_) => false }); assert(false) }
                 Err(e) => assert(match e.kind { Tls => true, _ => false })

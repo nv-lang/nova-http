@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 module http.transport
+
+import std.io.{real_io}
 import std.net.{real_net}
 
 test "native: absolute total deadline interrupts stalled read" {
-    with Net = real_net() { assert(stalled_read(false)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(stalled_read(false)) }
 }
 
 test "native: CancelToken interrupts stalled read" {
-    with Net = real_net() { assert(stalled_read(true)) }
+    with Net = real_net(), Time = effect Time {}, Io = real_io() { assert(stalled_read(true)) }
 }
