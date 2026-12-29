@@ -403,7 +403,7 @@ export fn RequestBuilder @build() -> Result[Request, HttpError] {
 // into_* покрывает конверсии, не сетевые действия (приёмка волны №79;
 // кандидат — эффект-исключение в сам линт W_CONSUME_NAKED_NAME).
 // nova:allow W_CONSUME_NAKED_NAME -- effectful action, not a conversion
-export fn RequestBuilder consume @send() Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] {
+export fn RequestBuilder consume @send() Http Time Proc -> Result[Response, HttpError] {
     // `mut` (not `ro`): `apply_query` takes `u` as a `mut` in-out param
     // (D246 canon (a)) — used exactly once, right below.
     mut url0 = @url_input.to_url()?
@@ -425,27 +425,27 @@ export fn RequestBuilder consume @send() Http Time Proc Child ChildStdin ChildSt
 
 /// One-shot GET (script convenience).
 #stable(since: "0.1")
-export fn get(url str) Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] => HttpClient.new().get(url).send()
+export fn get(url str) Http Time Proc -> Result[Response, HttpError] => HttpClient.new().get(url).send()
 
 /// One-shot HEAD.
 #stable(since: "0.1")
-export fn head(url str) Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] => HttpClient.new().head(url).send()
+export fn head(url str) Http Time Proc -> Result[Response, HttpError] => HttpClient.new().head(url).send()
 
 /// One-shot DELETE.
 #stable(since: "0.1")
-export fn delete(url str) Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] => HttpClient.new().delete(url).send()
+export fn delete(url str) Http Time Proc -> Result[Response, HttpError] => HttpClient.new().delete(url).send()
 
 /// One-shot POST with a byte body.
 #stable(since: "0.1")
-export fn post(url str, body []u8) Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] => HttpClient.new().post(url).body(body).send()
+export fn post(url str, body []u8) Http Time Proc -> Result[Response, HttpError] => HttpClient.new().post(url).body(body).send()
 
 /// One-shot PUT with a byte body.
 #stable(since: "0.1")
-export fn put(url str, body []u8) Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] => HttpClient.new().put(url).body(body).send()
+export fn put(url str, body []u8) Http Time Proc -> Result[Response, HttpError] => HttpClient.new().put(url).body(body).send()
 
 /// One-shot PATCH with a byte body.
 #stable(since: "0.1")
-export fn patch(url str, body []u8) Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] => HttpClient.new().patch(url).body(body).send()
+export fn patch(url str, body []u8) Http Time Proc -> Result[Response, HttpError] => HttpClient.new().patch(url).body(body).send()
 
 // ── request execution + redirect loop ───────────────────────────────────────
 
@@ -462,7 +462,7 @@ fn http_seam_send(host str, port int, secure bool, request []u8, config HttpConf
 // `url = next`) as it walks the chain, not an independent-copy case. The one
 // call site (`@send` below) never reuses its own `url1`/`headers` bindings
 // after this call.
-fn run_request(mut method Method, mut url Url, mut headers HeaderMap, mut body []u8, follow bool, max int, allowed []str, auto_decompress bool, max_decompressed int, worker Option[DecodeWorker], config HttpConfig) Http Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] {
+fn run_request(mut method Method, mut url Url, mut headers HeaderMap, mut body []u8, follow bool, max int, allowed []str, auto_decompress bool, max_decompressed int, worker Option[DecodeWorker], config HttpConfig) Http Time Proc -> Result[Response, HttpError] {
     // One absolute budget for ALL hops, never renewed by redirects.
     ro end = Monotonic.now() + config.total_timeout
     ro deadline = match config.deadline { Some(d) => if d.compare(end) < 0 { d } else { end }, None => end }
@@ -567,7 +567,7 @@ fn run_request(mut method Method, mut url Url, mut headers HeaderMap, mut body [
 //     pre-existing cancellation still refuses before spawn.
 //   - no worker → in-process one-shot decode (fallback; bounded by the codec
 //     caps, not interruptible — documented, non-production).
-fn finalize_deadlined(ver Version, st StatusCode, mut headers HeaderMap, body []u8, auto_decompress bool, max_decompressed int, deadline Monotonic, cancel CancelToken, worker Option[DecodeWorker]) Time Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] {
+fn finalize_deadlined(ver Version, st StatusCode, mut headers HeaderMap, body []u8, auto_decompress bool, max_decompressed int, deadline Monotonic, cancel CancelToken, worker Option[DecodeWorker]) Time Proc -> Result[Response, HttpError] {
     if cancel.is_cancelled() { return Err(HttpError.new(Canceled)) }
     if Monotonic.now().compare(deadline) >= 0 { return Err(HttpError.new(Timeout)) }
     match worker {
@@ -622,7 +622,7 @@ fn finalize_deadlined(ver Version, st StatusCode, mut headers HeaderMap, body []
 //   memory   = the protocol's hard ceiling (2 GiB).
 // CPU is bounded via the deadline (ceil to seconds inside decode_begin) —
 // measured by the watchdog as worker CPU time, never as bytes.
-fn finalize_owned(ver Version, st StatusCode, mut headers HeaderMap, body []u8, max_decompressed int, remaining_ms int, w DecodeWorker) Proc Child ChildStdin ChildStdout DecodeGuard -> Result[Response, HttpError] {
+fn finalize_owned(ver Version, st StatusCode, mut headers HeaderMap, body []u8, max_decompressed int, remaining_ms int, w DecodeWorker) Proc -> Result[Response, HttpError] {
     if body.len() == 0 { return Err(HttpError.protocol_error("empty compressed body")) }
     ro enc = content_encoding_lower(headers)
     // HTTP "deflate" is nominally zlib (RFC 9110); raw-DEFLATE senders are
@@ -663,7 +663,7 @@ fn finalize_owned(ver Version, st StatusCode, mut headers HeaderMap, body []u8, 
 // A feed/finish failure unwinds through DecodeSession.@cleanup, which hard-
 // kills and reaps the worker — no path leaves a live child or a partial body.
 // Each run owns a fresh DecodeCancel token (one operation per token).
-fn owned_decode_run(w DecodeWorker, codec DecodeCodec, body []u8, limits DecodeLimits, dl DecodeDeadline) Proc Child ChildStdin ChildStdout DecodeGuard -> Result[[]u8, OwnedDecodeError] {
+fn owned_decode_run(w DecodeWorker, codec DecodeCodec, body []u8, limits DecodeLimits, dl DecodeDeadline) Proc -> Result[[]u8, OwnedDecodeError] {
     consume cancel = match DecodeCancel.new() {
         Ok(consume c) => c
         Err(e) => return Err(e)
